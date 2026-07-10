@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>PancreaShield — Recurrence Risk Predictor</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Serif+Display&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #0a0e1a;
+    --surface: #111827;
+    --surface2: #1a2235;
+    --accent: #f97316;
+    --accent2: #fb923c;
+    --green: #22c55e;
+    --yellow: #eab308;
+    --red: #ef4444;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --border: rgba(255,255,255,0.08);
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    background-image:
+      radial-gradient(ellipse 80% 50% at 20% 10%, rgba(249,115,22,0.08) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 40% at 80% 90%, rgba(34,197,94,0.06) 0%, transparent 60%);
+  }
+
+  /* ── HEADER ── */
+  .header {
+    padding: 24px 40px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 16px;
+  }
+  .logo-mark {
+    width: 44px; height: 44px; background: var(--accent);
+    border-radius: 10px; display: flex; align-items: center;
+    justify-content: center; font-size: 22px; flex-shrink: 0;
+  }
+  .header-text h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.5rem; color: var(--text);
+  }
+  .header-text p {
+    font-size: 0.72rem; color: var(--muted);
+    font-family: 'Space Mono', monospace; margin-top: 2px;
+  }
+  .badge {
+    margin-left: auto;
+    background: rgba(249,115,22,0.15);
+    border: 1px solid rgba(249,115,22,0.3);
+    color: var(--accent2);
+    padding: 4px 14px; border-radius: 20px;
+    font-size: 0.7rem; font-family: 'Space Mono', monospace;
+  }
+
+  /* ── LAYOUT ── */
+  .main { padding: 30px 40px; max-width: 1200px; margin: 0 auto; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+
+  /* ── CARDS ── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px; padding: 24px;
+  }
+  .card-title {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.68rem; color: var(--accent);
+    text-transform: uppercase; letter-spacing: 2px;
+    margin-bottom: 18px; display: flex; align-items: center; gap: 8px;
+  }
+  .card-title::before {
+    content: ''; width: 4px; height: 14px;
+    background: var(--accent); border-radius: 2px;
+  }
+
+  /* ── FORM ── */
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .field { display: flex; flex-direction: column; gap: 5px; }
+  .field label {
+    font-size: 0.7rem; color: var(--muted);
+    font-family: 'Space Mono', monospace;
+  }
+  .field .unit { font-size: 0.62rem; color: #64748b; margin-left: 4px; }
+  .field input, .field select {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px; padding: 10px 12px;
+    color: var(--text); font-family: 'Space Mono', monospace;
+    font-size: 0.85rem; outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .field input:focus, .field select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(249,115,22,0.12);
+  }
+  .field input::placeholder { color: #475569; }
+
+  .btn {
+    width: 100%; margin-top: 18px; padding: 13px;
+    background: var(--accent); border: none; border-radius: 10px;
+    color: white; font-family: 'Space Mono', monospace;
+    font-size: 0.82rem; font-weight: 700; letter-spacing: 1px;
+    cursor: pointer; text-transform: uppercase;
+    transition: background 0.2s, transform 0.1s, box-shadow 0.2s;
+  }
+  .btn:hover { background: var(--accent2); box-shadow: 0 4px 20px rgba(249,115,22,0.4); }
+  .btn:active { transform: scale(0.98); }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .preset-btns {
+    display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px;
+    align-items: center;
+  }
+  .preset-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.62rem; color: var(--muted);
+  }
+  .preset-btn {
+    padding: 5px 13px; background: transparent;
+    border: 1px solid var(--border); border-radius: 20px;
+    color: var(--muted); font-family: 'Space Mono', monospace;
+    font-size: 0.62rem; cursor: pointer; transition: all 0.2s;
+  }
+  .preset-btn:hover {
+    border-color: var(--accent); color: var(--accent);
+    background: rgba(249,115,22,0.08);
+  }
+
+  /* ── RESULT AREA ── */
+  .placeholder {
+    text-align: center; padding: 60px 20px; color: var(--muted);
+  }
+  .placeholder-icon { font-size: 3rem; margin-bottom: 14px; }
+  .placeholder-text {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.75rem; line-height: 1.8;
+  }
+
+  /* spinner */
+  .spinner {
+    display: none; text-align: center; padding: 60px 20px;
+  }
+  .spinner.active { display: block; }
+  .spinner-ring {
+    width: 48px; height: 48px; margin: 0 auto 16px;
+    border: 3px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* result content */
+  .result-content { display: none; }
+  .result-content.visible { display: block; }
+
+  .risk-score-display { text-align: center; margin: 16px 0 20px; }
+  .risk-number {
+    font-family: 'DM Serif Display', serif;
+    font-size: 4rem; line-height: 1; transition: color 0.5s;
+  }
+  .risk-subtitle {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.62rem; color: var(--muted);
+    text-transform: uppercase; letter-spacing: 2px; margin-top: 4px;
+  }
+
+  .risk-meter {
+    position: relative; height: 10px; border-radius: 5px;
+    background: linear-gradient(90deg, #22c55e 0%, #eab308 40%, #f97316 70%, #ef4444 100%);
+    margin: 0 0 6px;
+  }
+  .risk-needle {
+    position: absolute; top: -6px;
+    width: 22px; height: 22px; background: white;
+    border-radius: 50%; border: 3px solid var(--bg);
+    box-shadow: 0 0 0 2px white, 0 2px 8px rgba(0,0,0,0.6);
+    transform: translateX(-50%);
+    transition: left 0.9s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .meter-labels {
+    display: flex; justify-content: space-between;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.58rem; color: var(--muted); margin-top: 4px;
+  }
+
+  .verdict-box {
+    border-radius: 10px; padding: 14px 18px;
+    margin: 18px 0; border-left: 4px solid;
+  }
+  .verdict-box.low  { background: rgba(34,197,94,0.08);  border-color: #22c55e; }
+  .verdict-box.mid  { background: rgba(234,179,8,0.08);  border-color: #eab308; }
+  .verdict-box.high { background: rgba(239,68,68,0.1);   border-color: #ef4444; }
+  .verdict-title {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.72rem; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px;
+  }
+  .verdict-action { font-size: 0.82rem; color: var(--muted); line-height: 1.6; }
+
+  /* probability bars */
+  .prob-row { margin-bottom: 12px; }
+  .prob-header {
+    display: flex; justify-content: space-between;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.65rem; color: var(--muted); margin-bottom: 5px;
+  }
+  .prob-bar-bg {
+    height: 7px; background: var(--surface2);
+    border-radius: 4px; overflow: hidden;
+  }
+  .prob-bar-fill {
+    height: 100%; border-radius: 4px;
+    transition: width 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  /* engineered features */
+  .eng-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+  .eng-item {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 8px; padding: 10px 12px;
+  }
+  .eng-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.58rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1px;
+  }
+  .eng-value {
+    font-family: 'Space Mono', monospace;
+    font-size: 1rem; color: var(--accent); font-weight: 700; margin-top: 3px;
+  }
+
+  .separator { height: 1px; background: var(--border); margin: 16px 0; }
+
+  /* error box */
+  .error-box {
+    display: none; background: rgba(239,68,68,0.1);
+    border: 1px solid rgba(239,68,68,0.3);
+    border-radius: 10px; padding: 14px 18px; margin-top: 12px;
+    font-family: 'Space Mono', monospace; font-size: 0.75rem; color: #fca5a5;
+  }
+  .error-box.visible { display: block; }
+
+  /* model info card */
+  .model-card {
+    margin-top: 20px; background: var(--surface);
+    border: 1px solid var(--border); border-radius: 16px; padding: 22px;
+  }
+  .ensemble-flow {
+    display: flex; align-items: center; gap: 10px;
+    justify-content: center; flex-wrap: wrap; margin: 16px 0;
+  }
+  .node {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 9px 14px; text-align: center; min-width: 80px;
+  }
+  .node.meta { border-color: rgba(249,115,22,0.4); background: rgba(249,115,22,0.07); }
+  .node-icon { font-size: 1.3rem; }
+  .node-name {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.58rem; color: var(--muted); margin-top: 3px; text-transform: uppercase;
+  }
+  .flow-arrow { color: var(--accent); font-size: 1.1rem; }
+
+  .info-row {
+    display: flex; justify-content: space-between;
+    padding: 7px 0; border-bottom: 1px solid rgba(255,255,255,0.04);
+    font-size: 0.78rem;
+  }
+  .info-row:last-child { border-bottom: none; }
+  .info-k { font-family: 'Space Mono', monospace; color: var(--muted); font-size: 0.68rem; }
+  .info-v { font-family: 'Space Mono', monospace; color: var(--text); font-size: 0.72rem; }
+
+  @media (max-width: 768px) {
+    .main { padding: 20px; }
+    .grid-2, .form-grid, .eng-grid { grid-template-columns: 1fr; }
+    .header { padding: 18px 20px; flex-wrap: wrap; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo-mark">🔬</div>
+  <div class="header-text">
+    <h1>PancreaShield</h1>
+    <p>RECURRENCE RISK PREDICTOR · STACKING ENSEMBLE ML</p>
+  </div>
+  <div class="badge">FINAL YEAR PROJECT</div>
+</div>
+
+<div class="main">
+<div class="grid-2">
+
+  <!-- ── LEFT: INPUT ── -->
+  <div>
+    <div class="card">
+      <div class="card-title">Patient Urinary Biomarkers</div>
+
+      <div class="preset-btns">
+        <span class="preset-label">Quick load:</span>
+        <button class="preset-btn" onclick="loadPreset('healthy')">🟢 Healthy</button>
+        <button class="preset-btn" onclick="loadPreset('moderate')">🟡 Moderate Risk</button>
+        <button class="preset-btn" onclick="loadPreset('high')">🔴 High Risk</button>
+      </div>
+
+      <div class="form-grid">
+        <div class="field">
+          <label>Age <span class="unit">(years)</span></label>
+          <input type="number" id="age" placeholder="e.g. 58" min="18" max="95"/>
+        </div>
+        <div class="field">
+          <label>Sex</label>
+          <select id="sex">
+            <option value="1">Male</option>
+            <option value="0">Female</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Plasma CA19-9 <span class="unit">(U/mL)</span></label>
+          <input type="number" id="ca19" placeholder="e.g. 37" step="0.1"/>
+        </div>
+        <div class="field">
+          <label>Creatinine <span class="unit">(mg/dL)</span></label>
+          <input type="number" id="creat" placeholder="e.g. 1.1" step="0.01"/>
+        </div>
+        <div class="field">
+          <label>LYVE1 <span class="unit">(ng/mL)</span></label>
+          <input type="number" id="lyve1" placeholder="e.g. 0.5" step="0.001"/>
+        </div>
+        <div class="field">
+          <label>REG1B <span class="unit">(ng/mL)</span></label>
+          <input type="number" id="reg1b" placeholder="e.g. 40" step="0.1"/>
+        </div>
+        <div class="field">
+          <label>TFF1 <span class="unit">(pg/mL)</span></label>
+          <input type="number" id="tff1" placeholder="e.g. 250" step="1"/>
+        </div>
+        <div class="field">
+          <label>REG1A <span class="unit">(ng/mL)</span></label>
+          <input type="number" id="reg1a" placeholder="e.g. 60" step="0.1"/>
+        </div>
+      </div>
+
+      <button class="btn" id="predict-btn" onclick="runPrediction()">
+        ▶ PREDICT RECURRENCE RISK
+      </button>
+      <div class="error-box" id="error-box"></div>
+    </div>
+
+    <!-- Model architecture card -->
+    <div class="model-card">
+      <div class="card-title">Model Architecture</div>
+      <div class="ensemble-flow">
+        <div class="node"><div class="node-icon">🌲</div><div class="node-name">Random Forest</div></div>
+        <div class="flow-arrow">+</div>
+        <div class="node"><div class="node-icon">📐</div><div class="node-name">SVM</div></div>
+        <div class="flow-arrow">+</div>
+        <div class="node"><div class="node-icon">📈</div><div class="node-name">Grad. Boost</div></div>
+        <div class="flow-arrow">→</div>
+        <div class="node meta"><div class="node-icon">🧩</div><div class="node-name">Meta: LogReg</div></div>
+      </div>
+      <div class="separator"></div>
+      <div class="info-row"><span class="info-k">Method</span><span class="info-v">Stacking Ensemble</span></div>
+      <div class="info-row"><span class="info-k">Dataset</span><span class="info-v">590 samples · 3 classes</span></div>
+      <div class="info-row"><span class="info-k">Total Features</span><span class="info-v">12 (8 raw + 4 engineered)</span></div>
+      <div class="info-row"><span class="info-k">Validation</span><span class="info-v">5-fold stratified CV</span></div>
+      <div class="info-row"><span class="info-k">Unique Addition</span><span class="info-v">Composite Biomarker Index</span></div>
+    </div>
+  </div>
+
+  <!-- ── RIGHT: OUTPUT ── -->
+  <div>
+    <div class="card" id="output-card">
+
+      <!-- Placeholder -->
+      <div id="placeholder">
+        <div class="card-title">Prediction Output</div>
+        <div class="placeholder">
+          <div class="placeholder-icon">🩺</div>
+          <div class="placeholder-text">
+            Enter patient biomarker values<br/>
+            and click PREDICT to see<br/>
+            the recurrence risk assessment.
+          </div>
+        </div>
+      </div>
+
+      <!-- Spinner while waiting -->
+      <div class="spinner" id="spinner">
+        <div class="spinner-ring"></div>
+        <div style="font-family:'Space Mono',monospace;font-size:0.72rem;color:var(--muted);">
+          Running ML model...
+        </div>
+      </div>
+
+      <!-- Result -->
+      <div class="result-content" id="result-content">
+        <div class="card-title">Risk Assessment</div>
+
+        <div class="risk-score-display">
+          <div class="risk-number" id="risk-number">—</div>
+          <div class="risk-subtitle">PDAC Recurrence Probability</div>
+        </div>
+
+        <div class="risk-meter">
+          <div class="risk-needle" id="risk-needle" style="left:0%"></div>
+        </div>
+        <div class="meter-labels">
+          <span>LOW RISK</span><span>MODERATE</span><span>HIGH RISK</span>
+        </div>
+
+        <div id="verdict-box" class="verdict-box">
+          <div class="verdict-title" id="verdict-title"></div>
+          <div class="verdict-action" id="verdict-action"></div>
+        </div>
+
+        <div class="card-title" style="margin-top:18px;">Class Probabilities</div>
+        <div>
+          <div class="prob-row">
+            <div class="prob-header">
+              <span>🟢 Healthy (Class 1)</span>
+              <span id="p1-val">—</span>
+            </div>
+            <div class="prob-bar-bg">
+              <div class="prob-bar-fill" id="bar1" style="width:0%;background:#22c55e;"></div>
+            </div>
+          </div>
+          <div class="prob-row">
+            <div class="prob-header">
+              <span>🟡 Benign / Chronic Pancreatitis (Class 2)</span>
+              <span id="p2-val">—</span>
+            </div>
+            <div class="prob-bar-bg">
+              <div class="prob-bar-fill" id="bar2" style="width:0%;background:#eab308;"></div>
+            </div>
+          </div>
+          <div class="prob-row">
+            <div class="prob-header">
+              <span>🔴 PDAC / High Recurrence (Class 3)</span>
+              <span id="p3-val">—</span>
+            </div>
+            <div class="prob-bar-bg">
+              <div class="prob-bar-fill" id="bar3" style="width:0%;background:#ef4444;"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card-title" style="margin-top:18px;">Engineered Risk Features</div>
+        <div class="eng-grid" id="eng-grid"></div>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+</div>
+
+<script>
+// ── Preset values ─────────────────────────────────────────────
+const presets = {
+  healthy:  { age:45, sex:0, ca19:8,   creat:1.12, lyve1:0.22, reg1b:18,  tff1:145,  reg1a:32  },
+  moderate: { age:55, sex:1, ca19:28,  creat:1.05, lyve1:0.65, reg1b:58,  tff1:420,  reg1a:135 },
+  high:     { age:65, sex:1, ca19:185, creat:0.98, lyve1:2.4,  reg1b:192, tff1:1450, reg1a:890 }
+};
+
+function loadPreset(key) {
+  const p = presets[key];
+  document.getElementById('age').value   = p.age;
+  document.getElementById('sex').value   = p.sex;
+  document.getElementById('ca19').value  = p.ca19;
+  document.getElementById('creat').value = p.creat;
+  document.getElementById('lyve1').value = p.lyve1;
+  document.getElementById('reg1b').value = p.reg1b;
+  document.getElementById('tff1').value  = p.tff1;
+  document.getElementById('reg1a').value = p.reg1a;
+}
+
+// ── Main prediction call ──────────────────────────────────────
+async function runPrediction() {
+  const fields = ['age','sex','ca19','creat','lyve1','reg1b','tff1','reg1a'];
+  const values = {};
+
+  // Validate inputs
+  for (const f of fields) {
+    const v = parseFloat(document.getElementById(f).value);
+    if (isNaN(v)) {
+      showError('Please fill in all biomarker fields before predicting.');
+      return;
+    }
+    values[f] = v;
+  }
+
+  hideError();
+  showSpinner();
+  disableBtn(true);
+
+  try {
+    // ── THIS is the key integration line ──
+    // fetch sends the form data to Flask's /predict route
+    // Flask runs the ML model and sends back JSON
+    const response = await fetch('/predict', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(values)   // send biomarkers as JSON
+    });
+
+    const data = await response.json();   // receive prediction as JSON
+
+    if (!data.success) {
+      showError('Prediction error: ' + data.error);
+      return;
+    }
+
+    displayResults(data);
+
+  } catch (err) {
+    showError('Could not reach the server. Make sure app.py is running.');
+  } finally {
+    hideSpinner();
+    disableBtn(false);
+  }
+}
+
+// ── Display the prediction results ───────────────────────────
+function displayResults(data) {
+  // Hide placeholder, show result
+  document.getElementById('placeholder').style.display = 'none';
+  document.getElementById('result-content').classList.add('visible');
+
+  const pdacPct = data.probabilities.pdac;
+
+  // Risk number
+  const numEl = document.getElementById('risk-number');
+  numEl.textContent = pdacPct.toFixed(1) + '%';
+  numEl.style.color = pdacPct >= 60 ? '#ef4444' : pdacPct >= 30 ? '#eab308' : '#22c55e';
+
+  // Needle position
+  setTimeout(() => {
+    document.getElementById('risk-needle').style.left =
+      Math.min(Math.max(pdacPct, 1), 98) + '%';
+  }, 100);
+
+  // Verdict box
+  const vbox   = document.getElementById('verdict-box');
+  const vtitle = document.getElementById('verdict-title');
+  const vact   = document.getElementById('verdict-action');
+  vbox.className = 'verdict-box';
+
+  if (data.prediction === 3) {
+    vbox.classList.add('high');
+    vtitle.textContent = data.class_name;
+  } else if (data.prediction === 2) {
+    vbox.classList.add('mid');
+    vtitle.textContent = data.class_name;
+  } else {
+    vbox.classList.add('low');
+    vtitle.textContent = data.class_name;
+  }
+  vact.textContent = data.recommendation;
+
+  // Probability bars
+  const probs = [
+    data.probabilities.healthy,
+    data.probabilities.benign,
+    data.probabilities.pdac
+  ];
+  ['p1-val','p2-val','p3-val'].forEach((id, i) => {
+    document.getElementById(id).textContent = probs[i].toFixed(1) + '%';
+  });
+  setTimeout(() => {
+    ['bar1','bar2','bar3'].forEach((id, i) => {
+      document.getElementById(id).style.width = probs[i] + '%';
+    });
+  }, 200);
+
+  // Engineered features
+  const ef = data.engineered_features;
+  document.getElementById('eng-grid').innerHTML = `
+    <div class="eng-item">
+      <div class="eng-label">CA19/Creatinine Ratio</div>
+      <div class="eng-value">${ef.CA19_creat_ratio}</div>
+    </div>
+    <div class="eng-item">
+      <div class="eng-label">LYVE1 × TFF1 Index</div>
+      <div class="eng-value">${ef.LYVE1_TFF1_ratio}</div>
+    </div>
+    <div class="eng-item">
+      <div class="eng-label">REG1 Panel Score</div>
+      <div class="eng-value">${ef.REG1_score}</div>
+    </div>
+    <div class="eng-item">
+      <div class="eng-label">Composite Biomarker Index</div>
+      <div class="eng-value">${ef.biomarker_index}</div>
+    </div>
+  `;
+}
+
+// ── UI helpers ────────────────────────────────────────────────
+function showSpinner() {
+  document.getElementById('placeholder').style.display = 'none';
+  document.getElementById('result-content').classList.remove('visible');
+  document.getElementById('spinner').classList.add('active');
+}
+function hideSpinner() {
+  document.getElementById('spinner').classList.remove('active');
+}
+function disableBtn(v) {
+  const btn = document.getElementById('predict-btn');
+  btn.disabled = v;
+  btn.textContent = v ? '⏳ RUNNING MODEL...' : '▶ PREDICT RECURRENCE RISK';
+}
+function showError(msg) {
+  const el = document.getElementById('error-box');
+  el.textContent = '⚠ ' + msg;
+  el.classList.add('visible');
+}
+function hideError() {
+  document.getElementById('error-box').classList.remove('visible');
+}
+</script>
+</body>
+</html>
